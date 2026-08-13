@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analisa Laporan Advertising CS YGBS - DMF 2 Perbulan</title>
+
+    <!-- Google Font (Poppins) -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+
+    <style>
+        /* ==================================================
+           1. RESET & GLOBAL STYLES
+        ================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+      -webkit-user-select: none; /* Chrome, Safari, Opera */
+  -moz-user-select: none;    /* Firefox */
+  -ms-user-select: none;     /* Internet Explorer/Edge */
+  user-select: none;         /* Standard */
+      background-color: #f4f7fe;
+      color: #2b2d42;
+      padding-bottom: 40px;
+    }
+
+        .container {
+            max-width: 1400px;
+            margin: 25px auto;
+            padding: 0 20px;
+        }
+
+        /* ==================================================
+           2. NAVBAR & NAVIGATION
+        ================================================== */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.1rem 8%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #1f4e79;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 1.8rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 0.92rem;
+            padding: 6px 2px;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #1f4e79;
+            font-weight: 600;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background-color: #1f4e79;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        .hamburger {
+            display: none;
+            cursor: pointer;
+            flex-direction: column;
+            gap: 5px;
+            padding: 5px;
+        }
+
+        .bar {
+            width: 25px;
+            height: 3px;
+            background-color: #1f4e79;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .overlay {
+            display: none;
+        }
+
+        /* ==================================================
+           3. HEADER & FILTER SECTION
+        ================================================== */
+        header {
+            background: #ffffff;
+            padding: 24px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h1 {
+            font-size: 1.35rem;
+            color: #1f4e79;
+            font-weight: 700;
+        }
+
+        .filter-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .filter-container label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #555;
+            letter-spacing: 0.3px;
+        }
+
+        .filter-container select {
+            padding: 10px 18px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+
+        .filter-container select:hover,
+        .filter-container select:focus {
+            border-color: #1f4e79;
+            background: #ffffff;
+        }
+
+        /* ==================================================
+           4. DASHBOARD COMPONENTS (KPI, TOP 10, CHARTS, TABLE)
+        ================================================== */
+        /* KPI Cards Grid */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .kpi-card { background: #fff; padding: 18px; border-radius: 10px; border-left: 5px solid #1f4e79; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .kpi-card h3 { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .kpi-card .value { font-size: 1.25rem; font-weight: 700; color: #1a202c; }
+
+        /* Top 10 Grid Layout */
+        .top10-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 25px; }
+        .top10-card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .top10-card h3 { font-size: 0.95rem; color: #1f4e79; margin-bottom: 12px; border-bottom: 2px solid #f4f6f9; padding-bottom: 8px; font-weight: 700; text-align: center; }
+        .top10-list { list-style: none; }
+        .top10-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #edf2f7; font-size: 0.85rem; }
+        .top10-item:last-child { border-bottom: none; }
+        .top10-rank { font-weight: 700; width: 25px; color: #1f4e79; }
+        .top10-name { flex-grow: 1; text-align: left; font-weight: 500; }
+        .top10-val { font-weight: 700; color: #28a745; }
+
+        /* Section Card & Table */
+        .section-card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 25px; }
+        .section-card h2 { font-size: 0.95rem; color: #1f4e79; margin-bottom: 15px; border-bottom: 2px solid #f4f6f9; padding-bottom: 8px; font-weight: 700; }
+        
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: right; }
+        table th, table td { padding: 8px 10px; border: 1px solid #e2e8f0; }
+        table th { background-color: #1f4e79; color: #ffffff; text-align: center; font-weight: 600; white-space: nowrap; }
+        table td.left { text-align: left; font-weight: 500; }
+        table tr.total-row { background-color: #fef08a; font-weight: 700; color: #1e293b; }
+
+        /* Chart Grid */
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .chart-card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); height: 380px; }
+        .chart-card.full-width { grid-column: span 2; }
+        .chart-card h2 { font-size: 0.95rem; color: #1f4e79; margin-bottom: 15px; border-bottom: 2px solid #f4f6f9; padding-bottom: 5px; font-weight: 700; }
+        .chart-wrapper { position: relative; height: 300px; width: 100%; }
+
+        /* ==================================================
+           5. RESPONSIVE DESIGN (MOBILE & TABLET)
+        ================================================== */
+        @media (max-width: 900px) {
+            .top10-grid, .charts-grid { grid-template-columns: 1fr; }
+            .chart-card.full-width { grid-column: span 1; }
+            header { flex-direction: column; align-items: flex-start; }
+            .filter-container { width: 100%; justify-content: space-between; }
+            .filter-container select { flex-grow: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .hamburger { display: flex; z-index: 1001; }
+
+            .hamburger.active .bar:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+            .hamburger.active .bar:nth-child(2) { opacity: 0; }
+            .hamburger.active .bar:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                height: 100vh;
+                width: 75%;
+                max-width: 280px;
+                background: rgba(255, 255, 255, 0.98);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: flex-start;
+                padding: 5rem 2rem 2rem;
+                gap: 1.5rem;
+                box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+                transition: right 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+                z-index: 1000;
+            }
+
+            .nav-links.active { right: 0; }
+            .nav-links li { width: 100%; }
+            .nav-links a { font-size: 1.05rem; display: block; width: 100%; }
+            .nav-links a::after { display: none; }
+
+            .overlay {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: rgba(15, 23, 42, 0.4);
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.4s ease;
+                z-index: 999;
+            }
+
+            .overlay.active {
+                opacity: 1;
+                pointer-events: auto;
+            }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <!-- NAVBAR MENU -->
+    <nav class="navbar">
+        <div class="logo">TANGKOT JAYA</div>
+
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html">BERANDA DATA CS</a></li>
+            <li><a href="analisisdmf1.html" id="menu-dmf1">DMF 1 PERPEKAN</a></li>
+            <li><a href="analisisdmf1bulan.html">DMF 1 PERBULAN</a></li>
+            <li><a href="analisisdmf2.html" id="menu-dmf2">DMF 2 PERPEKAN</a></li>
+            <li><a href="analisisdmf2bulan.html" class="active">DMF 2 PERBULAN</a></li>
+            <li><a href="analisisdmf2pekan.html" >PERBANDINGAN DMF PEKAN</a></li>
+            <li><a href="perbandingan.html" >PERBANDINGAN DMF BULANAN</a></li>
+        </ul>
+
+        <div class="hamburger" id="hamburger">
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </div>
+    </nav>
+
+    <!-- Overlay Mobile Menu -->
+    <div class="overlay" id="overlay"></div>
+
+    <div class="container">
+        <header>
+            <h1>LAPORAN ADVERTISING CS YGBS (DMF 2 PERBULAN)</h1>
+            <div class="filter-container">
+                <label for="periodeSelect">PILIH PERIODE LAPORAN:</label>
+                <select id="periodeSelect" onchange="renderDashboard()">
+                    <option value="">-- Memuat Data... --</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card" style="border-left-color: #dc3545;">
+                <h3>Total Biaya Iklan</h3>
+                <div class="value" id="kpiBiaya">Rp 0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #0d6efd;">
+                <h3>Total Donasi</h3>
+                <div class="value" id="kpiDonasi">Rp 0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #28a745;">
+                <h3>Total Profit (+/-)</h3>
+                <div class="value" id="kpiProfit">Rp 0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #17a2b8;">
+                <h3>ROAS Total</h3>
+                <div class="value" id="kpiROAS">0.0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #ffc107;">
+                <h3>Closing Rate</h3>
+                <div class="value" id="kpiCR">0%</div>
+            </div>
+        </div>
+
+        <!-- TOP 10 BEST CS SECTION -->
+        <div class="top10-grid">
+            <div class="top10-card">
+                <h3>🏆 Top 10 Best ROAS</h3>
+                <ul class="top10-list" id="topRoas"></ul>
+            </div>
+            <div class="top10-card">
+                <h3>💰 Top 10 Total Donasi</h3>
+                <ul class="top10-list" id="topDonasi"></ul>
+            </div>
+            <div class="top10-card">
+                <h3>📈 Top 10 Total Profit</h3>
+                <ul class="top10-list" id="topProfit"></ul>
+            </div>
+        </div>
+
+        <!-- CHARTS SECTION -->
+        <div class="charts-grid" style="margin-bottom: 25px;">
+            <div class="chart-card full-width">
+                <h2>Financial Performance Per CS (Total Donasi vs Biaya vs Profit)</h2>
+                <div class="chart-wrapper"><canvas id="chartFinance"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>Closing Rate CS (%)</h2>
+                <div class="chart-wrapper"><canvas id="chartCR"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>Komposisi Donasi (Perdana vs Gulungan)</h2>
+                <div class="chart-wrapper"><canvas id="chartDonasiPie"></canvas></div>
+            </div>
+        </div>
+
+        <!-- TABLE SECTION -->
+        <div class="section-card">
+            <h2>Rincian Data Per CS</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>NO</th>
+                            <th>NAMA CS</th>
+                            <th>BIAYA IKLAN & PPN</th>
+                            <th>BIAYA/CHAT</th>
+                            <th>CHAT</th>
+                            <th>CTR</th>
+                            <th>JANJI TF</th>
+                            <th>ALL SLIP</th>
+                            <th>SLIP P</th>
+                            <th>SLIP G</th>
+                            <th>ROAS</th>
+                            <th>ROAS P</th>
+                            <th>ROAS G</th>
+                            <th>CL- RATE</th>
+                            <th>EG-RATE</th>
+                            <th>TOTAL DONASI</th>
+                            <th>DONASI PERDANA</th>
+                            <th>DONASI GULUNGAN</th>
+                            <th>PROFIT (+/-)</th>
+                            <th>KET</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody"></tbody>
+                    <tfoot>
+                        <tr class="total-row" id="dataTableFoot"></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Link CSV dari Spreadsheet GID 2020876718 (DMF 2)
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2I8m9ZtZ6hCNe6qxI8VRr3zOU-RB-IMGvV5dPNzjRpjr3z5K96eQq5oAVCvJGObFWq3PUkfUIef-9/pub?gid=2020876718&single=true&output=csv';
+
+        let parsedDataByDate = {};
+        let chartInstances = {};
+
+        /* DRAWER LOGIC UNTUK MOBILE */
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('navLinks');
+        const overlay = document.getElementById('overlay');
+
+        function toggleMenu() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        hamburger.addEventListener('click', toggleMenu);
+        overlay.addEventListener('click', toggleMenu);
+
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (navLinks.classList.contains('active')) toggleMenu();
+            });
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchSpreadsheetData(csvUrl);
+        });
+
+        function fetchSpreadsheetData(url) {
+            Papa.parse(url, {
+                download: true,
+                header: false,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    processSheetData(results.data);
+                }
+            });
+        }
+
+        function parseCurrency(val) {
+            if (!val) return 0;
+            let str = String(val).trim();
+            let isNegative = str.includes('-') || (str.startsWith('(') && str.endsWith(')'));
+            let cleanNum = str.replace(/[^0-9]/g, "");
+            let result = parseFloat(cleanNum) || 0;
+            return isNegative ? -result : result;
+        }
+
+        function parseFloatSafe(val) {
+            if (!val) return 0;
+            let str = String(val).replace('%', '').replace(',', '.').trim();
+            let match = str.match(/-?\d+(\.\d+)?/);
+            return match ? parseFloat(match[0]) : 0;
+        }
+
+        function processSheetData(rows) {
+            let currentPeriod = "";
+            parsedDataByDate = {};
+
+            rows.forEach((row) => {
+                const cellB = row[1] ? String(row[1]).trim() : "";
+                const cellC = row[2] ? String(row[2]).trim() : "";
+                const rowText = row.map(c => String(c || "").trim()).join(" ");
+
+                // 1. Deteksi Baris Periode Tanggal
+                if (rowText.toUpperCase().includes("TANGGAL")) {
+                    let upperText = rowText.toUpperCase();
+                    let idx = upperText.indexOf("TANGGAL");
+                    currentPeriod = rowText.substring(idx).replace(/\s+/g, " ").trim();
+
+                    if (!parsedDataByDate[currentPeriod]) {
+                        parsedDataByDate[currentPeriod] = {
+                            dataCS: [],
+                            totals: null
+                        };
+                    }
+                    return;
+                }
+
+                if (!currentPeriod) return;
+
+                // 2. Deteksi Baris Total (Baris Kuning Spreadsheet)
+                const isTotalRow = cellB.toLowerCase() === 'total' || 
+                                   cellC.toLowerCase() === 'total' || 
+                                   rowText.toLowerCase().includes('total');
+
+                if (isTotalRow) {
+                    parsedDataByDate[currentPeriod].totals = {
+                        biaya: parseCurrency(row[3]),
+                        biayaChat: parseCurrency(row[4]),
+                        chat: parseInt(row[5]) || 0,
+                        ctr: parseFloatSafe(row[6]),
+                        janjiTf: row[7] || "",
+                        allSlip: parseInt(row[8]) || 0,
+                        slipP: parseInt(row[9]) || 0,
+                        slipG: parseInt(row[10]) || 0,
+                        roas: parseFloatSafe(row[11]),
+                        roasP: parseFloatSafe(row[12]),
+                        roasG: parseFloatSafe(row[13]),
+                        clRate: parseFloatSafe(row[14]),
+                        egRate: parseFloatSafe(row[15]),
+                        donasi: parseCurrency(row[16]),
+                        donasiP: parseCurrency(row[17]),
+                        donasiG: parseCurrency(row[18]),
+                        profit: parseCurrency(row[19]),
+                        ket: row[20] || ""
+                    };
+                    return;
+                }
+
+                // 3. Deteksi Baris Data CS
+                const no = parseInt(cellB);
+                if (!isNaN(no) && cellC && cellC.toLowerCase() !== 'nama cs') {
+                    parsedDataByDate[currentPeriod].dataCS.push({
+                        no: no,
+                        nama: cellC,
+                        biaya: parseCurrency(row[3]),
+                        biayaChat: parseCurrency(row[4]),
+                        chat: parseInt(row[5]) || 0,
+                        ctr: parseFloatSafe(row[6]),
+                        janjiTf: row[7] || "",
+                        allSlip: parseInt(row[8]) || 0,
+                        slipP: parseInt(row[9]) || 0,
+                        slipG: parseInt(row[10]) || 0,
+                        roas: parseFloatSafe(row[11]),
+                        roasP: parseFloatSafe(row[12]),
+                        roasG: parseFloatSafe(row[13]),
+                        clRate: parseFloatSafe(row[14]),
+                        egRate: parseFloatSafe(row[15]),
+                        donasi: parseCurrency(row[16]),
+                        donasiP: parseCurrency(row[17]),
+                        donasiG: parseCurrency(row[18]),
+                        profit: parseCurrency(row[19]),
+                        ket: row[20] || ""
+                    });
+                }
+            });
+
+            populateDropdown();
+        }
+
+        function populateDropdown() {
+            const select = document.getElementById('periodeSelect');
+            select.innerHTML = '';
+            const periods = Object.keys(parsedDataByDate);
+
+            if (periods.length === 0) {
+                select.innerHTML = '<option value="">Data Tidak Ditemukan</option>';
+                return;
+            }
+
+            periods.forEach((period) => {
+                const opt = document.createElement('option');
+                opt.value = period;
+                opt.textContent = period;
+                select.appendChild(opt);
+            });
+
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const selectedPeriod = document.getElementById('periodeSelect').value;
+            const report = parsedDataByDate[selectedPeriod];
+            
+            if (!report) return;
+
+            const totals = report.totals || {};
+
+            // Update Kartu KPI Utama Sesuai Baris Total Spreadsheet
+            document.getElementById('kpiBiaya').textContent = 'Rp ' + (totals.biaya || 0).toLocaleString('id-ID');
+            document.getElementById('kpiDonasi').textContent = 'Rp ' + (totals.donasi || 0).toLocaleString('id-ID');
+            document.getElementById('kpiProfit').textContent = 'Rp ' + (totals.profit || 0).toLocaleString('id-ID');
+            document.getElementById('kpiROAS').textContent = (totals.roas || 0).toFixed(1);
+            document.getElementById('kpiCR').textContent = (totals.clRate || 0).toFixed(1) + '%';
+
+            renderTop10(report.dataCS);
+            renderTable(report.dataCS, totals);
+            renderCharts(report.dataCS, totals);
+        }
+
+        function renderTop10(dataCS) {
+            const sortedRoas = [...dataCS].sort((a, b) => b.roas - a.roas).slice(0, 10);
+            renderTopList('topRoas', sortedRoas, 'roas', val => val.toFixed(1));
+
+            const sortedDonasi = [...dataCS].sort((a, b) => b.donasi - a.donasi).slice(0, 10);
+            renderTopList('topDonasi', sortedDonasi, 'donasi', val => 'Rp ' + val.toLocaleString('id-ID'));
+
+            const sortedProfit = [...dataCS].sort((a, b) => b.profit - a.profit).slice(0, 10);
+            renderTopList('topProfit', sortedProfit, 'profit', val => 'Rp ' + val.toLocaleString('id-ID'));
+        }
+
+        function renderTopList(elementId, list, key, formatFn) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+            list.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'top10-item';
+                li.innerHTML = `
+                    <span class="top10-rank">${index + 1}.</span>
+                    <span class="top10-name">${item.nama}</span>
+                    <span class="top10-val">${formatFn(item[key])}</span>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function renderTable(dataCS, totals) {
+            const tbody = document.getElementById('dataTableBody');
+            const tfoot = document.getElementById('dataTableFoot');
+            tbody.innerHTML = '';
+
+            dataCS.forEach((cs) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="text-align:center;">${cs.no}</td>
+                    <td class="left">${cs.nama}</td>
+                    <td>Rp ${cs.biaya.toLocaleString('id-ID')}</td>
+                    <td>Rp ${cs.biayaChat.toLocaleString('id-ID')}</td>
+                    <td>${cs.chat}</td>
+                    <td>${cs.ctr}%</td>
+                    <td>${cs.janjiTf}</td>
+                    <td>${cs.allSlip}</td>
+                    <td>${cs.slipP}</td>
+                    <td>${cs.slipG}</td>
+                    <td>${cs.roas}</td>
+                    <td>${cs.roasP}</td>
+                    <td>${cs.roasG}</td>
+                    <td>${cs.clRate}%</td>
+                    <td>${cs.egRate}%</td>
+                    <td>Rp ${cs.donasi.toLocaleString('id-ID')}</td>
+                    <td>Rp ${cs.donasiP.toLocaleString('id-ID')}</td>
+                    <td>Rp ${cs.donasiG.toLocaleString('id-ID')}</td>
+                    <td style="color: ${cs.profit < 0 ? '#dc3545' : '#28a745'}; font-weight:600;">Rp ${cs.profit.toLocaleString('id-ID')}</td>
+                    <td>${cs.ket}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tfoot.innerHTML = `
+                <td colspan="2" style="text-align:center;">Total</td>
+                <td>Rp ${(totals.biaya || 0).toLocaleString('id-ID')}</td>
+                <td>Rp ${(totals.biayaChat || 0).toLocaleString('id-ID')}</td>
+                <td>${totals.chat || 0}</td>
+                <td>${(totals.ctr || 0)}%</td>
+                <td>${totals.janjiTf || ''}</td>
+                <td>${totals.allSlip || 0}</td>
+                <td>${totals.slipP || 0}</td>
+                <td>${totals.slipG || 0}</td>
+                <td>${totals.roas || 0}</td>
+                <td>${totals.roasP || 0}</td>
+                <td>${totals.roasG || 0}</td>
+                <td>${(totals.clRate || 0)}%</td>
+                <td>${(totals.egRate || 0)}%</td>
+                <td>Rp ${(totals.donasi || 0).toLocaleString('id-ID')}</td>
+                <td>Rp ${(totals.donasiP || 0).toLocaleString('id-ID')}</td>
+                <td>Rp ${(totals.donasiG || 0).toLocaleString('id-ID')}</td>
+                <td>Rp ${(totals.profit || 0).toLocaleString('id-ID')}</td>
+                <td>${totals.ket || ''}</td>
+            `;
+        }
+
+        function renderCharts(dataCS, totals) {
+            const labels = dataCS.map(d => d.nama);
+
+            Object.keys(chartInstances).forEach(key => chartInstances[key].destroy());
+
+            chartInstances.finance = new Chart(document.getElementById('chartFinance'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Total Donasi', data: dataCS.map(d => d.donasi), backgroundColor: '#0d6efd' },
+                        { label: 'Biaya Iklan', data: dataCS.map(d => d.biaya), backgroundColor: '#dc3545' },
+                        { label: 'Profit (+/-)', data: dataCS.map(d => d.profit), backgroundColor: '#28a745' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            chartInstances.cr = new Chart(document.getElementById('chartCR'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{ label: 'Closing Rate (%)', data: dataCS.map(d => d.clRate), backgroundColor: '#ffc107' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            chartInstances.pie = new Chart(document.getElementById('chartDonasiPie'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Donasi Perdana', 'Donasi Gulungan'],
+                    datasets: [{
+                        data: [totals.donasiP || 0, totals.donasiG || 0],
+                        backgroundColor: ['#20c997', '#fd7e14']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+    </script>
+</body>
+</html>

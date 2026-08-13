@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perbandingan DMF Multi-Pekan - Dashboard Advertising CS</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { user-select: none; background-color: #f4f7fe; color: #2b2d42; padding-bottom: 40px; }
+        .container { max-width: 1300px; margin: 25px auto; padding: 0 20px; }
+
+        /* NAVBAR */
+        .navbar { display: flex; justify-content: space-between; align-items: center; padding: 1.1rem 8%; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04); position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 1.4rem; font-weight: 700; color: #1f4e79; }
+        .nav-links { display: flex; list-style: none; gap: 1.8rem; align-items: center; }
+        .nav-links a { text-decoration: none; color: #4a5568; font-weight: 500; font-size: 0.92rem; padding: 6px 2px; position: relative; }
+        .nav-links a:hover, .nav-links a.active { color: #1f4e79; font-weight: 600; }
+        .hamburger { display: none; cursor: pointer; flex-direction: column; gap: 5px; }
+        .bar { width: 25px; height: 3px; background-color: #1f4e79; border-radius: 3px; }
+
+        /* HEADER & FILTER PERBANDINGAN */
+        header { background: #ffffff; padding: 24px 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        header h1 { font-size: 1.4rem; color: #1f4e79; font-weight: 700; }
+        .compare-filter { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .compare-filter select { padding: 8px 12px; font-size: 0.88rem; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; }
+        .filter-group { display: flex; align-items: center; gap: 6px; }
+
+        /* DASHBOARD GRID */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .kpi-card { background: #fff; padding: 18px; border-radius: 10px; border-left: 5px solid #1f4e79; box-shadow: 0 2px 8px rgba(0,0,0,0.04); position: relative; }
+        .kpi-card h3 { font-size: 11px; color: #718096; text-transform: uppercase; margin-bottom: 6px; }
+        .kpi-card .value { font-size: 1.2rem; font-weight: 700; color: #1a202c; }
+        .sub-val { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
+        .badge-growth { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 12px; display: inline-block; margin-top: 6px; }
+        .growth-up { background-color: #d1e7dd; color: #0f5132; }
+        .growth-down { background-color: #f8d7da; color: #842029; }
+        .growth-neutral { background-color: #e2e3e5; color: #41464b; }
+
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .chart-card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); height: 380px; }
+        .chart-card.full-width { grid-column: span 2; }
+        .chart-card h2 { font-size: 0.95rem; color: #1f4e79; margin-bottom: 15px; border-bottom: 2px solid #f4f6f9; padding-bottom: 5px; font-weight: 700; }
+        .chart-wrapper { position: relative; height: 300px; width: 100%; }
+
+        @media (max-width: 900px) {
+            .charts-grid { grid-template-columns: 1fr; }
+            .chart-card.full-width { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <nav class="navbar">
+        <div class="logo">TANGKOT JAYA</div>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html">BERANDA DATA CS</a></li>
+            <li><a href="analisisdmf1.html">DMF1 PERPEKAN</a></li>
+            <li><a href="analisisdmf1bulan.html">DMF1 PERBULAN</a></li>
+            <li><a href="analisisdmf2.html">DMF2 PERPEKAN</a></li>
+            <li><a href="analisisdmf2bulan.html">DMF2 PERBULAN</a></li>
+            <li><a href="analisisdmf2pekan.html" class="active">PERBANDINGAN DMF PEKAN</a></li>
+            <li><a href="perbandingan.html" >PERBANDINGAN DMF BULANAN</a></li>
+        </ul>
+        <div class="hamburger" id="hamburger">
+            <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header>
+            <h1>Perbandingan Kinerja DMF Antar Pekan</h1>
+            <div class="compare-filter">
+                <!-- Filter Sisi A -->
+                <div class="filter-group">
+                    <label style="font-size:0.8rem; font-weight:600;">PEKAN A:</label>
+                    <select id="typeA" onchange="populatePekanDropdown('A')">
+                        <option value="DMF2" selected>DMF2</option>
+                        <option value="DMF1">DMF1</option>
+                    </select>
+                    <select id="selectPekanA" onchange="updateComparison()"></select>
+                </div>
+
+                <span style="font-weight:bold; color:#1f4e79;">VS</span>
+
+                <!-- Filter Sisi B -->
+                <div class="filter-group">
+                    <label style="font-size:0.8rem; font-weight:600;">PEKAN B:</label>
+                    <select id="typeB" onchange="populatePekanDropdown('B')">
+                        <option value="DMF2">DMF2</option>
+                        <option value="DMF1" selected>DMF1</option>
+                    </select>
+                    <select id="selectPekanB" onchange="updateComparison()"></select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic KPI Cards Perbandingan -->
+        <div class="kpi-grid">
+            <div class="kpi-card" style="border-left-color: #0d6efd;">
+                <h3>Total Donasi</h3>
+                <div class="value" id="kpiDonasi">Rp 0</div>
+                <div class="sub-val" id="subDonasi">vs Rp 0</div>
+                <div class="badge-growth growth-neutral" id="growthDonasi">0.0%</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #dc3545;">
+                <h3>Total Biaya Iklan</h3>
+                <div class="value" id="kpiBiaya">Rp 0</div>
+                <div class="sub-val" id="subBiaya">vs Rp 0</div>
+                <div class="badge-growth growth-neutral" id="growthBiaya">0.0%</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #28a745;">
+                <h3>Total Profit</h3>
+                <div class="value" id="kpiProfit">Rp 0</div>
+                <div class="sub-val" id="subProfit">vs Rp 0</div>
+                <div class="badge-growth growth-neutral" id="growthProfit">0.0%</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #17a2b8;">
+                <h3>ROAS Total</h3>
+                <div class="value" id="kpiROAS">0.0</div>
+                <div class="sub-val" id="subROAS">vs 0.0</div>
+                <div class="badge-growth growth-neutral" id="growthROAS">0.0%</div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card full-width">
+                <h2>1. Perbandingan Profit Per CS</h2>
+                <div class="chart-wrapper"><canvas id="chartProfitCompare"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>2. Perbandingan Total Donasi Per CS</h2>
+                <div class="chart-wrapper"><canvas id="chartDonasiCompare"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>3. Perbandingan ROAS Total Per CS</h2>
+                <div class="chart-wrapper"><canvas id="chartRoasCompare"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Masukkan URL Google Sheets CSV DMF1 dan DMF2 Anda
+        const csvUrlDMF2 = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2I8m9ZtZ6hCNe6qxI8VRr3zOU-RB-IMGvV5dPNzjRpjr3z5K96eQq5oAVCvJGObFWq3PUkfUIef-9/pub?gid=872614892&single=true&output=csv';
+        const csvUrlDMF1 = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2I8m9ZtZ6hCNe6qxI8VRr3zOU-RB-IMGvV5dPNzjRpjr3z5K96eQq5oAVCvJGObFWq3PUkfUIef-9/pub?gid=0&single=true&output=csv';
+
+        let dataDMF1 = {};
+        let dataDMF2 = {};
+        let chartInstances = {};
+
+        window.addEventListener('DOMContentLoaded', () => {
+            Promise.all([
+                fetchAndParse(csvUrlDMF2),
+                fetchAndParse(csvUrlDMF1)
+            ]).then(([dmf2Parsed, dmf1Parsed]) => {
+                dataDMF2 = dmf2Parsed;
+                dataDMF1 = dmf1Parsed;
+
+                populatePekanDropdown('A');
+                populatePekanDropdown('B');
+
+                const selectB = document.getElementById('selectPekanB');
+                if (selectB.options.length > 1) selectB.selectedIndex = 1;
+
+                updateComparison();
+            });
+        });
+
+        function fetchAndParse(url) {
+            return new Promise((resolve) => {
+                if (!url || url.includes('URL_GOOGLE_SHEETS_CSV_DMF1')) {
+                    resolve({});
+                    return;
+                }
+                Papa.parse(url, {
+                    download: true,
+                    header: false,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        resolve(processSheetData(results.data));
+                    },
+                    error: function() {
+                        resolve({});
+                    }
+                });
+            });
+        }
+
+        function processSheetData(rows) {
+            let currentPeriod = "";
+            let parsedData = {};
+
+            rows.forEach((row) => {
+                const rowText = row.map(cell => String(cell || '').trim()).join(" ");
+
+                if (rowText.toUpperCase().includes("TANGGAL")) {
+                    const match = rowText.match(/TANGGAL\s+[0-9]+\s+[A-Z]+\s+S\/D\s+[0-9]+\s+[A-Z]+\s+[0-9]+/i);
+                    currentPeriod = match ? match[0].toUpperCase() : rowText.substring(rowText.toUpperCase().indexOf("TANGGAL"), rowText.toUpperCase().indexOf("TANGGAL") + 45).trim().toUpperCase();
+
+                    if (!parsedData[currentPeriod]) parsedData[currentPeriod] = [];
+                    return;
+                }
+
+                const no = parseInt(row[1]);
+                const namaCS = row[2] ? String(row[2]).trim() : "";
+
+                if (!isNaN(no) && namaCS && namaCS.toLowerCase() !== 'nama cs' && currentPeriod) {
+                    parsedData[currentPeriod].push({
+                        nama: namaCS,
+                        biaya: parseCurrency(row[3]),
+                        totalDonasi: parseCurrency(row[16]),
+                        profit: parseCurrency(row[19]),
+                        roas: parseFloat(row[11]) || 0
+                    });
+                }
+            });
+
+            return parsedData;
+        }
+
+        function parseCurrency(val) {
+            if (!val) return 0;
+            let str = String(val).trim();
+            let isNegative = str.includes('-') || (str.startsWith('(') && str.endsWith(')'));
+            let cleanNum = str.replace(/[^0-9.]/g, "");
+            let result = parseFloat(cleanNum) || 0;
+            return isNegative ? -result : result;
+        }
+
+        function populatePekanDropdown(side) {
+            const type = document.getElementById(`type${side}`).value;
+            const selectPekan = document.getElementById(`selectPekan${side}`);
+            selectPekan.innerHTML = '';
+
+            const sourceData = (type === 'DMF1') ? dataDMF1 : dataDMF2;
+            const periods = Object.keys(sourceData);
+
+            if (periods.length === 0) {
+                let opt = new Option('Data Tidak Tersedia', '');
+                selectPekan.add(opt);
+            } else {
+                periods.forEach(p => {
+                    let opt = new Option(p, p);
+                    selectPekan.add(opt);
+                });
+            }
+
+            updateComparison();
+        }
+
+        function calculateGrowth(valA, valB) {
+            if (valB === 0) return { pct: valA > 0 ? 100 : 0, text: '0.0%' };
+            let growth = ((valA - valB) / Math.abs(valB)) * 100;
+            return {
+                pct: growth,
+                text: (growth >= 0 ? '+' : '') + growth.toFixed(1) + '%'
+            };
+        }
+
+        function updateGrowthBadge(elementId, growthObj, invert = false) {
+            const el = document.getElementById(elementId);
+            el.textContent = growthObj.text;
+
+            let isPositive = growthObj.pct > 0;
+            let isNegative = growthObj.pct < 0;
+
+            if (invert) {
+                isPositive = growthObj.pct < 0;
+                isNegative = growthObj.pct > 0;
+            }
+
+            el.className = 'badge-growth ' + (
+                isPositive ? 'growth-up' : (isNegative ? 'growth-down' : 'growth-neutral')
+            );
+        }
+
+        function updateComparison() {
+            const typeA = document.getElementById('typeA').value;
+            const periodA = document.getElementById('selectPekanA').value;
+            const sourceA = (typeA === 'DMF1') ? dataDMF1 : dataDMF2;
+            const dataA = sourceA[periodA] || [];
+
+            const typeB = document.getElementById('typeB').value;
+            const periodB = document.getElementById('selectPekanB').value;
+            const sourceB = (typeB === 'DMF1') ? dataDMF1 : dataDMF2;
+            const dataB = sourceB[periodB] || [];
+
+            // Hitung KPI Pekan A
+            const donasiA = dataA.reduce((sum, d) => sum + d.totalDonasi, 0);
+            const biayaA = dataA.reduce((sum, d) => sum + d.biaya, 0);
+            const profitA = dataA.reduce((sum, d) => sum + d.profit, 0);
+            const roasA = biayaA > 0 ? (donasiA / biayaA) : 0;
+
+            // Hitung KPI Pekan B
+            const donasiB = dataB.reduce((sum, d) => sum + d.totalDonasi, 0);
+            const biayaB = dataB.reduce((sum, d) => sum + d.biaya, 0);
+            const profitB = dataB.reduce((sum, d) => sum + d.profit, 0);
+            const roasB = biayaB > 0 ? (donasiB / biayaB) : 0;
+
+            // Set KPI Display
+            document.getElementById('kpiDonasi').textContent = 'Rp ' + donasiA.toLocaleString('id-ID');
+            document.getElementById('subDonasi').textContent = `[${typeB}] : Rp ` + donasiB.toLocaleString('id-ID');
+
+            document.getElementById('kpiBiaya').textContent = 'Rp ' + biayaA.toLocaleString('id-ID');
+            document.getElementById('subBiaya').textContent = `[${typeB}] : Rp ` + biayaB.toLocaleString('id-ID');
+
+            document.getElementById('kpiProfit').textContent = 'Rp ' + profitA.toLocaleString('id-ID');
+            document.getElementById('subProfit').textContent = `[${typeB}] : Rp ` + profitB.toLocaleString('id-ID');
+
+            document.getElementById('kpiROAS').textContent = roasA.toFixed(1);
+            document.getElementById('subROAS').textContent = `[${typeB}] : ` + roasB.toFixed(1);
+
+            // Update Persentase Pertumbuhan (A vs B)
+            updateGrowthBadge('growthDonasi', calculateGrowth(donasiA, donasiB));
+            updateGrowthBadge('growthBiaya', calculateGrowth(biayaA, biayaB), true); // Biaya naik dianggap merah
+            updateGrowthBadge('growthProfit', calculateGrowth(profitA, profitB));
+            updateGrowthBadge('growthROAS', calculateGrowth(roasA, roasB));
+
+            // Label Legend Chart
+            const labelA = `${typeA} (${periodA || 'Data Kosong'})`;
+            const labelB = `${typeB} (${periodB || 'Data Kosong'})`;
+
+            renderCharts(dataA, dataB, labelA, labelB);
+        }
+
+        function renderCharts(dataA, dataB, labelA, labelB) {
+            const csSet = new Set([...dataA.map(d => d.nama), ...dataB.map(d => d.nama)]);
+            const labels = Array.from(csSet);
+
+            const getVal = (dataList, csName, key) => {
+                const found = dataList.find(d => d.nama === csName);
+                return found ? found[key] : 0;
+            };
+
+            Object.keys(chartInstances).forEach(k => chartInstances[k].destroy());
+
+            // 1. Profit Comparison Chart
+            chartInstances.profit = new Chart(document.getElementById('chartProfitCompare'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: labelA, data: labels.map(cs => getVal(dataA, cs, 'profit')), backgroundColor: '#1f4e79' },
+                        { label: labelB, data: labels.map(cs => getVal(dataB, cs, 'profit')), backgroundColor: '#fd7e14' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // 2. Donasi Comparison Chart
+            chartInstances.donasi = new Chart(document.getElementById('chartDonasiCompare'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: labelA, data: labels.map(cs => getVal(dataA, cs, 'totalDonasi')), backgroundColor: '#0d6efd' },
+                        { label: labelB, data: labels.map(cs => getVal(dataB, cs, 'totalDonasi')), backgroundColor: '#20c997' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // 3. ROAS Comparison Chart
+            chartInstances.roas = new Chart(document.getElementById('chartRoasCompare'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: labelA, data: labels.map(cs => getVal(dataA, cs, 'roas')), borderColor: '#1f4e79', fill: false },
+                        { label: labelB, data: labels.map(cs => getVal(dataB, cs, 'roas')), borderColor: '#dc3545', fill: false }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+    </script>
+</body>
+</html>

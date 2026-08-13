@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisis Perbandingan Antar Bulan - DMF 1 & DMF 2</title>
+
+    <!-- Google Font (Poppins) -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            background-color: #f4f7fe;
+            color: #2b2d42;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 25px auto;
+            padding: 0 20px;
+        }
+
+        /* NAVBAR STYLES */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.1rem 8%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #1f4e79;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 1.8rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 0.92rem;
+            padding: 6px 2px;
+            position: relative;
+            transition: color 0.3s ease;
+            cursor: pointer;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #1f4e79;
+            font-weight: 600;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background-color: #1f4e79;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        .hamburger {
+            display: none;
+            cursor: pointer;
+            flex-direction: column;
+            gap: 5px;
+            padding: 5px;
+        }
+
+        .bar {
+            width: 25px;
+            height: 3px;
+            background-color: #1f4e79;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .overlay { display: none; }
+
+        /* HEADER & FILTER STYLES */
+        header {
+            background: #ffffff;
+            padding: 24px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h1 {
+            font-size: 1.35rem;
+            color: #1f4e79;
+            font-weight: 700;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-container label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #555;
+            letter-spacing: 0.3px;
+        }
+
+        .filter-container select {
+            padding: 10px 18px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        /* CARD & TABLE STYLES */
+        .section-card { 
+            background: #fff; 
+            padding: 20px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04); 
+            margin-bottom: 25px; 
+        }
+
+        .section-card h2 { 
+            font-size: 0.95rem; 
+            color: #1f4e79; 
+            margin-bottom: 15px; 
+            border-bottom: 2px solid #f4f6f9; 
+            padding-bottom: 8px; 
+            font-weight: 700; 
+        }
+
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: right; }
+        table th, table td { padding: 10px 12px; border: 1px solid #e2e8f0; }
+        table th { background-color: #1f4e79; color: #ffffff; text-align: center; font-weight: 600; white-space: nowrap; }
+        table td.left { text-align: left; font-weight: 500; }
+        table tr.total-row { background-color: #fef08a; font-weight: 700; color: #1e293b; }
+
+        /* STYLES MODE VERSUS */
+        .vs-container {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            flex-wrap: wrap;
+        }
+
+        .vs-badge {
+            background: #dc2626;
+            color: #fff;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .badge-up { background-color: #dcfce7; color: #15803d; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+        .badge-down { background-color: #fee2e2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+
+        .charts-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        .chart-card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); height: 380px; }
+        .chart-card h2 { font-size: 0.95rem; color: #1f4e79; margin-bottom: 15px; border-bottom: 2px solid #f4f6f9; padding-bottom: 5px; font-weight: 700; }
+        .chart-wrapper { position: relative; height: 300px; width: 100%; }
+
+        @media (max-width: 768px) {
+            .hamburger { display: flex; z-index: 1001; }
+            .hamburger.active .bar:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+            .hamburger.active .bar:nth-child(2) { opacity: 0; }
+            .hamburger.active .bar:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                height: 100vh;
+                width: 75%;
+                max-width: 280px;
+                background: rgba(255, 255, 255, 0.98);
+                backdrop-filter: blur(20px);
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: flex-start;
+                padding: 5rem 2rem 2rem;
+                gap: 1.5rem;
+                box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+                transition: right 0.4s ease;
+                z-index: 1000;
+            }
+            .nav-links.active { right: 0; }
+            .overlay {
+                display: block; position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+                background: rgba(15, 23, 42, 0.4); opacity: 0; pointer-events: none; transition: opacity 0.4s ease; z-index: 999;
+            }
+            .overlay.active { opacity: 1; pointer-events: auto; }
+            header { flex-direction: column; align-items: flex-start; }
+            .filter-group { width: 100%; flex-direction: column; align-items: stretch; }
+            .filter-container { width: 100%; justify-content: space-between; }
+            .filter-container select { flex-grow: 1; }
+            .vs-container { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <!-- NAVBAR NAVIGATION -->
+    <nav class="navbar">
+        <div class="logo">TANGKOT JAYA</div>
+
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html">BERANDA DATA CS</a></li>
+            <li><a href="analisisdmf1.html">DMF 1 PERPEKAN</a></li>
+            <li><a href="analisisdmf1bulan.html">DMF 1 PERBULAN</a></li>
+            <li><a href="analisisdmf2.html">DMF 2 PERPEKAN</a></li>
+            <li><a href="analisisdmf2bulan.html">DMF 2 PERBULAN</a></li>
+            <li><a href="analisisdmf2pekan.html">PERBANDINGAN DMF PEKAN</a></li>
+            <li><a href="perbandingan.html" class="active">PERBANDINGAN DMF BULANAN</a></li>
+        </ul>
+
+        <div class="hamburger" id="hamburger">
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </div>
+    </nav>
+
+    <div class="overlay" id="overlay"></div>
+
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <h1>ANALISIS PERBANDINGAN ANTAR BULAN (2026+)</h1>
+            <div class="filter-group">
+                <!-- FILTER KATEGORI DMF -->
+                <div class="filter-container">
+                    <label for="dmfSelect">KATEGORI DMF:</label>
+                    <select id="dmfSelect" onchange="renderCompareTable()">
+                        <option value="ALL">Semua DMF (DMF 1 + DMF 2)</option>
+                        <option value="DMF1">Hanya DMF 1</option>
+                        <option value="DMF2">Hanya DMF 2</option>
+                    </select>
+                </div>
+
+                <!-- FILTER TAHUN -->
+                <div class="filter-container">
+                    <label for="yearSelect">TAHUN:</label>
+                    <select id="yearSelect" onchange="renderCompareTable()">
+                        <option value="">-- Memuat Data... --</option>
+                    </select>
+                </div>
+
+                <!-- FILTER BULAN TUNGGAL -->
+                <div class="filter-container">
+                    <label for="monthSelect">BULAN:</label>
+                    <select id="monthSelect" onchange="renderCompareTable()">
+                        <option value="ALL">Semua Bulan</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- SEKSI PERBANDINGAN VERSUS (SIDE-BY-SIDE) -->
+        <div class="section-card">
+            <h2>⚔️ Mode Perbandingan Direct (Versus Antar Bulan)</h2>
+            <div class="vs-container">
+                <div class="filter-container">
+                    <label for="monthA">BULAN UTAMA (A):</label>
+                    <select id="monthA" onchange="renderVSComparison()">
+                        <option value="">-- Pilih Bulan A --</option>
+                    </select>
+                </div>
+
+                <div class="vs-badge">VS</div>
+
+                <div class="filter-container">
+                    <label for="monthB">BULAN PEMBANDING (B):</label>
+                    <select id="monthB" onchange="renderVSComparison()">
+                        <option value="">-- Pilih Bulan B --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- TABEL HASIL VERSUS -->
+            <div class="table-responsive" id="vsTableWrapper" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">METRIK KINERJA</th>
+                            <th id="thMonthA">BULAN A</th>
+                            <th id="thMonthB">BULAN B</th>
+                            <th>SELISIH (DELTA)</th>
+                            <th>PERSENTASE KENAIKAN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CHART TREN -->
+        <div class="charts-grid" style="margin-bottom: 25px;">
+            <div class="chart-card">
+                <h2>Grafik Tren Donasi, Biaya, dan Profit Antar Bulan (2026+)</h2>
+                <div class="chart-wrapper"><canvas id="chartCompareTrend"></canvas></div>
+            </div>
+        </div>
+
+        <!-- TABEL LAPORAN -->
+        <div class="section-card">
+            <h2>📊 Tabel Laporan Perbandingan Kinerja Antar Bulan (Mulai Tahun 2026)</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>NO</th>
+                            <th>PERIODE (BULAN)</th>
+                            <th>BIAYA IKLAN & PPN</th>
+                            <th>TOTAL CHAT</th>
+                            <th>CTR</th>
+                            <th>ROAS</th>
+                            <th>CL- RATE</th>
+                            <th>TOTAL DONASI</th>
+                            <th>DONASI PERDANA</th>
+                            <th>DONASI GULUNGAN</th>
+                            <th>PROFIT (+/-)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="compareTableBody"></tbody>
+                    <tfoot>
+                        <tr class="total-row" id="compareTableFoot"></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // URL SPREADSHEET CSV
+        const csvUrlDMF1 = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2I8m9ZtZ6hCNe6qxI8VRr3zOU-RB-IMGvV5dPNzjRpjr3z5K96eQq5oAVCvJGObFWq3PUkfUIef-9/pub?gid=998386821&single=true&output=csv';
+        const csvUrlDMF2 = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2I8m9ZtZ6hCNe6qxI8VRr3zOU-RB-IMGvV5dPNzjRpjr3z5K96eQq5oAVCvJGObFWq3PUkfUIef-9/pub?gid=2020876718&single=true&output=csv';
+
+        const monthNames = [
+            'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
+            'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
+        ];
+
+        let periodsDMF1Map = {};
+        let periodsDMF2Map = {};
+        let parsedPeriods = [];
+        let trendChart = null;
+
+        // Mobile Drawer Toggle
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('navLinks');
+        const overlay = document.getElementById('overlay');
+
+        function toggleMenu() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        hamburger.addEventListener('click', toggleMenu);
+        overlay.addEventListener('click', toggleMenu);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchAllData();
+        });
+
+        function fetchAllData() {
+            let p1 = new Promise(resolve => {
+                Papa.parse(csvUrlDMF1, {
+                    download: true, header: false, skipEmptyLines: true,
+                    complete: res => resolve(processSheetData(res.data))
+                });
+            });
+
+            let p2 = new Promise(resolve => {
+                Papa.parse(csvUrlDMF2, {
+                    download: true, header: false, skipEmptyLines: true,
+                    complete: res => resolve(processSheetData(res.data))
+                });
+            });
+
+            Promise.all([p1, p2]).then(([data1, data2]) => {
+                periodsDMF1Map = data1;
+                periodsDMF2Map = data2;
+                buildParsedPeriods();
+            });
+        }
+
+        function parseCurrency(val) {
+            if (!val) return 0;
+            let str = String(val).trim();
+            let isNegative = str.includes('-') || (str.startsWith('(') && str.endsWith(')'));
+            let cleanNum = str.replace(/[^0-9]/g, "");
+            let result = parseFloat(cleanNum) || 0;
+            return isNegative ? -result : result;
+        }
+
+        function parseFloatSafe(val) {
+            if (!val) return 0;
+            let str = String(val).replace('%', '').replace(',', '.').trim();
+            let match = str.match(/-?\d+(\.\d+)?/);
+            return match ? parseFloat(match[0]) : 0;
+        }
+
+        function extractDateInfo(periodStr) {
+            const months = {
+                'JANUARI': 1, 'FEBRUARI': 2, 'MARET': 3, 'APRIL': 4,
+                'MEI': 5, 'JUNI': 6, 'JULI': 7, 'AGUSTUS': 8,
+                'SEPTEMBER': 9, 'OKTOBER': 10, 'NOVEMBER': 11, 'DESEMBER': 12
+            };
+
+            const upper = periodStr.toUpperCase();
+            let year = null;
+            let monthNum = 0;
+
+            const yearMatch = upper.match(/\b(20\d{2})\b/);
+            if (yearMatch) year = parseInt(yearMatch[1]);
+
+            for (let m in months) {
+                if (upper.includes(m)) {
+                    monthNum = months[m];
+                    break;
+                }
+            }
+
+            return { year, monthNum, raw: periodStr };
+        }
+
+        function processSheetData(rows) {
+            let currentPeriod = "";
+            let periodsMap = {};
+
+            rows.forEach((row) => {
+                const cellB = row[1] ? String(row[1]).trim() : "";
+                const cellC = row[2] ? String(row[2]).trim() : "";
+                const rowText = row.join(" ").trim();
+
+                if (rowText.toUpperCase().includes("TANGGAL")) {
+                    let cleanPeriod = rowText.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+                    let idx = cleanPeriod.toUpperCase().indexOf("TANGGAL");
+                    currentPeriod = cleanPeriod.substring(idx).trim();
+
+                    if (!periodsMap[currentPeriod]) {
+                        periodsMap[currentPeriod] = { totals: null };
+                    }
+                    return;
+                }
+
+                if (!currentPeriod) return;
+
+                const isTotalRow = cellB.toLowerCase() === 'total' || 
+                                   cellC.toLowerCase() === 'total' || 
+                                   rowText.toLowerCase().startsWith('total');
+
+                if (isTotalRow) {
+                    periodsMap[currentPeriod].totals = {
+                        biaya: parseCurrency(row[3]),
+                        chat: parseInt(row[5]) || 0,
+                        ctr: parseFloatSafe(row[6]),
+                        roas: parseFloatSafe(row[11]),
+                        clRate: parseFloatSafe(row[14]),
+                        donasi: parseCurrency(row[16]),
+                        donasiP: parseCurrency(row[17]),
+                        donasiG: parseCurrency(row[18]),
+                        profit: parseCurrency(row[19])
+                    };
+                }
+            });
+
+            return periodsMap;
+        }
+
+        function buildParsedPeriods() {
+            const allKeys = new Set([...Object.keys(periodsDMF1Map), ...Object.keys(periodsDMF2Map)]);
+            
+            parsedPeriods = Array.from(allKeys).map(p => {
+                return {
+                    periodKey: p,
+                    dateInfo: extractDateInfo(p),
+                    dmf1: periodsDMF1Map[p] ? periodsDMF1Map[p].totals : null,
+                    dmf2: periodsDMF2Map[p] ? periodsDMF2Map[p].totals : null
+                };
+            }).filter(item => item.dateInfo.year && item.dateInfo.year >= 2026);
+
+            parsedPeriods.sort((a, b) => {
+                if (a.dateInfo.year !== b.dateInfo.year) return a.dateInfo.year - b.dateInfo.year;
+                return a.dateInfo.monthNum - b.dateInfo.monthNum;
+            });
+
+            populateYearSelect();
+            populateMonthSelect();
+            populateVSMonthSelects();
+            renderCompareTable();
+        }
+
+        function populateYearSelect() {
+            const select = document.getElementById('yearSelect');
+            select.innerHTML = '';
+
+            const yearsSet = new Set(parsedPeriods.map(p => p.dateInfo.year));
+            const sortedYears = Array.from(yearsSet).sort((a, b) => a - b);
+
+            const optAll = document.createElement('option');
+            optAll.value = 'ALL';
+            optAll.textContent = 'Semua Tahun (2026+)';
+            select.appendChild(optAll);
+
+            sortedYears.forEach(year => {
+                const opt = document.createElement('option');
+                opt.value = year;
+                opt.textContent = `Tahun ${year}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function populateMonthSelect() {
+            const select = document.getElementById('monthSelect');
+            select.innerHTML = '';
+
+            const optAll = document.createElement('option');
+            optAll.value = 'ALL';
+            optAll.textContent = 'Semua Bulan';
+            select.appendChild(optAll);
+
+            const monthsSet = new Set(parsedPeriods.map(p => p.dateInfo.monthNum).filter(m => m > 0));
+            const sortedMonths = Array.from(monthsSet).sort((a, b) => a - b);
+
+            sortedMonths.forEach(mNum => {
+                const opt = document.createElement('option');
+                opt.value = mNum;
+                opt.textContent = monthNames[mNum - 1];
+                select.appendChild(opt);
+            });
+        }
+
+        // Populasi Dropdown Versus
+        function populateVSMonthSelects() {
+            const selectA = document.getElementById('monthA');
+            const selectB = document.getElementById('monthB');
+
+            selectA.innerHTML = '<option value="">-- Pilih Bulan A --</option>';
+            selectB.innerHTML = '<option value="">-- Pilih Bulan B --</option>';
+
+            parsedPeriods.forEach(item => {
+                const optA = document.createElement('option');
+                optA.value = item.periodKey;
+                optA.textContent = item.periodKey;
+
+                const optB = document.createElement('option');
+                optB.value = item.periodKey;
+                optB.textContent = item.periodKey;
+
+                selectA.appendChild(optA);
+                selectB.appendChild(optB);
+            });
+        }
+
+        // Ambil Totals Tergabung Berdasarkan Kategori DMF
+        function getMergedTotals(item, selectedDMF) {
+            let d1 = item.dmf1 || {};
+            let d2 = item.dmf2 || {};
+
+            if (selectedDMF === 'DMF1') return { ...d1 };
+            if (selectedDMF === 'DMF2') return { ...d2 };
+
+            let res = {
+                biaya: (d1.biaya || 0) + (d2.biaya || 0),
+                chat: (d1.chat || 0) + (d2.chat || 0),
+                donasi: (d1.donasi || 0) + (d2.donasi || 0),
+                donasiP: (d1.donasiP || 0) + (d2.donasiP || 0),
+                donasiG: (d1.donasiG || 0) + (d2.donasiG || 0),
+                profit: (d1.profit || 0) + (d2.profit || 0),
+                ctr: ((d1.ctr || 0) + (d2.ctr || 0)) / (d1.ctr && d2.ctr ? 2 : 1),
+                roas: 0,
+                clRate: ((d1.clRate || 0) + (d2.clRate || 0)) / (d1.clRate && d2.clRate ? 2 : 1)
+            };
+            res.roas = res.biaya > 0 ? (res.donasi / res.biaya) : 0;
+            return res;
+        }
+
+        // Render Mode Versus
+        function renderVSComparison() {
+            const keyA = document.getElementById('monthA').value;
+            const keyB = document.getElementById('monthB').value;
+            const wrapper = document.getElementById('vsTableWrapper');
+            const tbody = document.getElementById('vsTableBody');
+            const selectedDMF = document.getElementById('dmfSelect').value;
+
+            if (!keyA || !keyB) {
+                wrapper.style.display = 'none';
+                return;
+            }
+
+            const itemA = parsedPeriods.find(p => p.periodKey === keyA);
+            const itemB = parsedPeriods.find(p => p.periodKey === keyB);
+
+            if (!itemA || !itemB) return;
+
+            document.getElementById('thMonthA').textContent = keyA;
+            document.getElementById('thMonthB').textContent = keyB;
+
+            const tA = getMergedTotals(itemA, selectedDMF);
+            const tB = getMergedTotals(itemB, selectedDMF);
+
+            const metrics = [
+                { label: 'Biaya Iklan & PPN', valA: tA.biaya, valB: tB.biaya, type: 'currency' },
+                { label: 'Total Chat', valA: tA.chat, valB: tB.chat, type: 'number' },
+                { label: 'CTR (%)', valA: tA.ctr, valB: tB.ctr, type: 'percent' },
+                { label: 'ROAS', valA: tA.roas, valB: tB.roas, type: 'decimal' },
+                { label: 'CL-Rate (%)', valA: tA.clRate, valB: tB.clRate, type: 'percent' },
+                { label: 'Total Donasi', valA: tA.donasi, valB: tB.donasi, type: 'currency' },
+                { label: 'Donasi Perdana', valA: tA.donasiP, valB: tB.donasiP, type: 'currency' },
+                { label: 'Donasi Gulungan', valA: tA.donasiG, valB: tB.donasiG, type: 'currency' },
+                { label: 'Profit (+/-)', valA: tA.profit, valB: tB.profit, type: 'currency' }
+            ];
+
+            tbody.innerHTML = '';
+
+            metrics.forEach(m => {
+                let diff = m.valB - m.valA;
+                let pct = m.valA !== 0 ? ((diff / Math.abs(m.valA)) * 100).toFixed(2) : '0.00';
+
+                let fmtA = formatVal(m.valA, m.type);
+                let fmtB = formatVal(m.valB, m.type);
+                let fmtDiff = (diff > 0 ? '+' : '') + formatVal(diff, m.type);
+
+                let badgeClass = diff >= 0 ? 'badge-up' : 'badge-down';
+
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="left" style="font-weight:600;">${m.label}</td>
+                    <td>${fmtA}</td>
+                    <td>${fmtB}</td>
+                    <td style="font-weight:700; color:${diff < 0 ? '#dc3545' : '#28a745'};">${fmtDiff}</td>
+                    <td><span class="${badgeClass}">${pct}%</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            wrapper.style.display = 'block';
+        }
+
+        function formatVal(val, type) {
+            val = val || 0;
+            if (type === 'currency') return 'Rp ' + val.toLocaleString('id-ID');
+            if (type === 'number') return val.toLocaleString('id-ID');
+            if (type === 'percent') return val.toFixed(2) + '%';
+            if (type === 'decimal') return val.toFixed(2);
+            return val;
+        }
+
+        function renderCompareTable() {
+            const selectedDMF = document.getElementById('dmfSelect').value;
+            const selectedYear = document.getElementById('yearSelect').value;
+            const selectedMonth = document.getElementById('monthSelect').value;
+            const tbody = document.getElementById('compareTableBody');
+            const tfoot = document.getElementById('compareTableFoot');
+            tbody.innerHTML = '';
+
+            let list = [...parsedPeriods];
+
+            if (selectedYear && selectedYear !== 'ALL') {
+                list = list.filter(item => item.dateInfo.year === parseInt(selectedYear));
+            }
+
+            if (selectedMonth && selectedMonth !== 'ALL') {
+                list = list.filter(item => item.dateInfo.monthNum === parseInt(selectedMonth));
+            }
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;">Data periode 2026+ tidak ditemukan.</td></tr>';
+                tfoot.innerHTML = '';
+                if (trendChart) trendChart.destroy();
+                return;
+            }
+
+            let displayList = [];
+            let sumBiaya = 0, sumChat = 0, sumDonasi = 0, sumDonasiP = 0, sumDonasiG = 0, sumProfit = 0;
+
+            list.forEach((item) => {
+                let mergedTotals = getMergedTotals(item, selectedDMF);
+
+                displayList.push({
+                    periodKey: item.periodKey,
+                    totals: mergedTotals
+                });
+
+                sumBiaya += (mergedTotals.biaya || 0);
+                sumChat += (mergedTotals.chat || 0);
+                sumDonasi += (mergedTotals.donasi || 0);
+                sumDonasiP += (mergedTotals.donasiP || 0);
+                sumDonasiG += (mergedTotals.donasiG || 0);
+                sumProfit += (mergedTotals.profit || 0);
+            });
+
+            displayList.forEach((item, idx) => {
+                const t = item.totals;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td class="left" style="font-weight:600;">${item.periodKey}</td>
+                    <td>Rp ${(t.biaya || 0).toLocaleString('id-ID')}</td>
+                    <td>${(t.chat || 0).toLocaleString('id-ID')}</td>
+                    <td>${(t.ctr || 0).toFixed(2)}%</td>
+                    <td>${(t.roas || 0).toFixed(1)}</td>
+                    <td>${(t.clRate || 0).toFixed(1)}%</td>
+                    <td>Rp ${(t.donasi || 0).toLocaleString('id-ID')}</td>
+                    <td>Rp ${(t.donasiP || 0).toLocaleString('id-ID')}</td>
+                    <td>Rp ${(t.donasiG || 0).toLocaleString('id-ID')}</td>
+                    <td style="color: ${t.profit < 0 ? '#dc3545' : '#28a745'}; font-weight:700;">
+                        Rp ${(t.profit || 0).toLocaleString('id-ID')}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tfoot.innerHTML = `
+                <td colspan="2" style="text-align:center;">Akumulasi Total</td>
+                <td>Rp ${sumBiaya.toLocaleString('id-ID')}</td>
+                <td>${sumChat.toLocaleString('id-ID')}</td>
+                <td>-</td>
+                <td>-</td>
+                <td>-</td>
+                <td>Rp ${sumDonasi.toLocaleString('id-ID')}</td>
+                <td>Rp ${sumDonasiP.toLocaleString('id-ID')}</td>
+                <td>Rp ${sumDonasiG.toLocaleString('id-ID')}</td>
+                <td style="color: ${sumProfit < 0 ? '#dc3545' : '#28a745'}; font-weight:700;">
+                    Rp ${sumProfit.toLocaleString('id-ID')}
+                </td>
+            `;
+
+            renderTrendChart(displayList);
+            renderVSComparison();
+        }
+
+        function renderTrendChart(list) {
+            const labels = list.map(item => item.periodKey);
+            const dataProfit = list.map(item => item.totals.profit || 0);
+            const dataDonasi = list.map(item => item.totals.donasi || 0);
+            const dataBiaya = list.map(item => item.totals.biaya || 0);
+
+            if (trendChart) trendChart.destroy();
+
+            trendChart = new Chart(document.getElementById('chartCompareTrend'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Total Donasi', data: dataDonasi, borderColor: '#0d6efd', backgroundColor: '#0d6efd', fill: false, tension: 0.2 },
+                        { label: 'Biaya Iklan', data: dataBiaya, borderColor: '#dc3545', backgroundColor: '#dc3545', fill: false, tension: 0.2 },
+                        { label: 'Profit (+/-)', data: dataProfit, borderColor: '#28a745', backgroundColor: '#28a745', fill: false, tension: 0.2 }
+                    ]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false 
+                }
+            });
+        }
+    </script>
+</body>
+</html>

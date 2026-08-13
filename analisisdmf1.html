@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Laporan Advertising CS YGBS</title>
+
+    <!-- Google Font (Poppins) -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse CDN untuk parsing CSV dari Google Sheets -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+
+    <style>
+        /* ==================================================
+           1. RESET & GLOBAL STYLES
+        ================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+      -webkit-user-select: none; /* Chrome, Safari, Opera */
+  -moz-user-select: none;    /* Firefox */
+  -ms-user-select: none;     /* Internet Explorer/Edge */
+  user-select: none;         /* Standard */
+      background-color: #f4f7fe;
+      color: #2b2d42;
+      padding-bottom: 40px;
+    }
+
+        .container {
+            max-width: 1300px;
+            margin: 25px auto;
+            padding: 0 20px;
+        }
+
+        /* ==================================================
+           2. NAVBAR (DESKTOP DEFAULT)
+        ================================================== */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.1rem 8%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1f4e79;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 1.8rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 0.92rem;
+            padding: 6px 2px;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #1f4e79;
+            font-weight: 600;
+        }
+
+        /* Indicator Underline untuk Active & Hover */
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background-color: #1f4e79;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        .hamburger {
+            display: none;
+            cursor: pointer;
+            flex-direction: column;
+            gap: 5px;
+            padding: 5px;
+        }
+
+        .bar {
+            width: 25px;
+            height: 3px;
+            background-color: #1f4e79;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .overlay {
+            display: none;
+        }
+
+        /* ==================================================
+           3. HEADER & FILTER SECTION
+        ================================================== */
+        header {
+            background: #ffffff;
+            padding: 24px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            color: #1f4e79;
+            font-weight: 700;
+        }
+
+        .filter-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .filter-container label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #555;
+            letter-spacing: 0.3px;
+        }
+
+        .filter-container select {
+            padding: 10px 18px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+
+        .filter-container select:hover,
+        .filter-container select:focus {
+            border-color: #1f4e79;
+            background: #ffffff;
+        }
+
+        /* ==================================================
+           4. DASHBOARD COMPONENTS (KPI, TABLES, CHARTS)
+        ================================================== */
+        /* KPI Cards Grid */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .kpi-card { background: #fff; padding: 18px; border-radius: 10px; border-left: 5px solid #1f4e79; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .kpi-card h3 { font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .kpi-card .value { font-size: 1.25rem; font-weight: 700; color: #1a202c; }
+
+        /* Top 10 Section Grid */
+        .top10-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 25px; }
+        .top10-card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .top10-card h2 { font-size: 0.95rem; color: #1f4e79; margin-bottom: 12px; border-bottom: 2px solid #f4f6f9; padding-bottom: 8px; font-weight: 700; }
+        .top10-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .top10-table th, .top10-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #edf2f7; }
+        .top10-table th { background-color: #f8fafc; color: #64748b; font-weight: 600; }
+        .top10-table td.val { text-align: right; font-weight: 600; }
+        .rank { width: 30px; font-weight: 700; color: #1f4e79; text-align: center; }
+
+        /* Chart Grid Section */
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .chart-card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); height: 380px; }
+        .chart-card.full-width { grid-column: span 2; }
+        .chart-card h2 { font-size: 0.95rem; color: #1f4e79; margin-bottom: 15px; border-bottom: 2px solid #f4f6f9; padding-bottom: 5px; font-weight: 700; }
+        .chart-wrapper { position: relative; height: 300px; width: 100%; }
+
+        /* ==================================================
+           5. RESPONSIVE DESIGN (MOBILE & TABLET)
+        ================================================== */
+        @media (max-width: 900px) {
+            .top10-grid, .charts-grid { grid-template-columns: 1fr; }
+            .chart-card.full-width { grid-column: span 1; }
+            header { flex-direction: column; align-items: flex-start; }
+            .filter-container { width: 100%; justify-content: space-between; }
+            .filter-container select { flex-grow: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .hamburger { display: flex; z-index: 1001; }
+
+            /* Animasi Hamburger ke 'X' */
+            .hamburger.active .bar:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+            .hamburger.active .bar:nth-child(2) { opacity: 0; }
+            .hamburger.active .bar:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+            /* Drawer Mobile Menu */
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                height: 100vh;
+                width: 75%;
+                max-width: 280px;
+                background: rgba(255, 255, 255, 0.98);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: flex-start;
+                padding: 5rem 2rem 2rem;
+                gap: 1.5rem;
+                box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+                transition: right 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+                z-index: 1000;
+            }
+
+            .nav-links.active { right: 0; }
+            .nav-links li { width: 100%; }
+            .nav-links a { font-size: 1.05rem; display: block; width: 100%; }
+            .nav-links a::after { display: none; } /* Nonaktifkan indikator bawah di mobile */
+
+            /* Backdrop Blur Overlay */
+            .overlay {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: rgba(15, 23, 42, 0.4);
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.4s ease;
+                z-index: 999;
+            }
+
+            .overlay.active {
+                opacity: 1;
+                pointer-events: auto;
+            }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <!-- NAVBAR MENU -->
+    <nav class="navbar">
+        <div class="logo">TANGKOT JAYA</div>
+
+        <!-- Menu Navigasi -->
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html">BERANDA DATA CS</a></li>
+            <li><a href="analisisdmf1.html" class="active">DMF1 PERPEKAN</a></li>
+            <li><a href="analisisdmf1bulan.html">DMF1 PERBULAN</a></li>
+            <li><a href="analisisdmf2.html">DMF2 PERPEKAN</a></li>
+            <li><a href="analisisdmf2bulan.html">DMF2 PERBULAN</a></li>
+            <li><a href="analisisdmf2pekan.html" >PERBANDINGAN DMF PERPEKAN</a></li>
+            <li><a href="perbandingan.html" >PERBANDINGAN DMF BULANAN</a></li>
+        </ul>
+
+        <!-- Tombol Hamburger (Hanya muncul di Mobile) -->
+        <div class="hamburger" id="hamburger">
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </div>
+    </nav>
+
+    <!-- Backdrop Blur saat Menu Mobile Terbuka -->
+    <div class="overlay" id="overlay"></div>
+
+    <div class="container">
+        <!-- HEADER SEKSI -->
+        <header>
+            <h1 id="headerTitle">Laporan Advertising CS YGBS (DMF 1)</h1>
+            <div class="filter-container">
+                <label for="periodeSelect">PERIODE LAPORAN:</label>
+                <select id="periodeSelect" onchange="updateDashboard()">
+                    <option value="">-- Memuat Data... --</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Dynamic KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card" style="border-left-color: #dc3545;">
+                <h3>Total Biaya Iklan</h3>
+                <div class="value" id="kpiBiaya">Rp 0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #0d6efd;">
+                <h3>Total Donasi</h3>
+                <div class="value" id="kpiDonasi">Rp 0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #28a745;">
+                <h3>Total Profit (+/-)</h3>
+                <div class="value" id="kpiProfit">Rp 0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #17a2b8;">
+                <h3>ROAS (Total)</h3>
+                <div class="value" id="kpiROAS">0.0</div>
+            </div>
+            <div class="kpi-card" style="border-left-color: #ffc107;">
+                <h3>Closing Rate Perdana</h3>
+                <div class="value" id="kpiCR">0%</div>
+            </div>
+        </div>
+
+        <!-- TOP 10 RANKINGS SECTION -->
+        <div class="top10-grid">
+            <!-- Top 10 Donasi -->
+            <div class="top10-card">
+                <h2>🏆 Top 10 Donasi Tertinggi</h2>
+                <table class="top10-table">
+                    <thead>
+                        <tr>
+                            <th class="rank">#</th>
+                            <th>Nama CS</th>
+                            <th style="text-align: right;">Total Donasi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topDonasiBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Top 10 Profit -->
+            <div class="top10-card">
+                <h2>💰 Top 10 Profit Tertinggi</h2>
+                <table class="top10-table">
+                    <thead>
+                        <tr>
+                            <th class="rank">#</th>
+                            <th>Nama CS</th>
+                            <th style="text-align: right;">Total Profit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topProfitBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Top 10 ROAS -->
+            <div class="top10-card">
+                <h2>📈 Top 10 ROAS Tertinggi</h2>
+                <table class="top10-table">
+                    <thead>
+                        <tr>
+                            <th class="rank">#</th>
+                            <th>Nama CS</th>
+                            <th style="text-align: right;">ROAS Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topRoasBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Dynamic Analytics Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card full-width">
+                <h2>1. Financial Performance Per CS (Total Donasi vs Biaya vs Profit)</h2>
+                <div class="chart-wrapper"><canvas id="chartFinance"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>2. Efisiensi Closing Rate CS (%)</h2>
+                <div class="chart-wrapper"><canvas id="chartCR"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>3. Perbandingan ROAS (Total / Perdana / Gulungan)</h2>
+                <div class="chart-wrapper"><canvas id="chartROAS"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>4. Komposisi Perolehan Donasi (Perdana vs Gulungan)</h2>
+                <div class="chart-wrapper"><canvas id="chartDonasiPie"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h2>5. Distribusi Slip Pembayaran (Slip Perdana vs Gulungan)</h2>
+                <div class="chart-wrapper"><canvas id="chartSlip"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // URL Google Sheets (CSV)
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2I8m9ZtZ6hCNe6qxI8VRr3zOU-RB-IMGvV5dPNzjRpjr3z5K96eQq5oAVCvJGObFWq3PUkfUIef-9/pub?gid=0&single=true&output=csv';
+
+        let parsedDataByDate = {};
+        let chartInstances = {};
+
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchData(csvUrl);
+        });
+
+        /* SCRIPT LOGIKA HAMBURGER & MOBILE DRAWER */
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('navLinks');
+        const overlay = document.getElementById('overlay');
+
+        function toggleMenu() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        hamburger.addEventListener('click', toggleMenu);
+        overlay.addEventListener('click', toggleMenu);
+
+        // Tutup menu otomatis jika salah satu link diklik di mobile
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (navLinks.classList.contains('active')) {
+                    toggleMenu();
+                }
+            });
+        });
+
+        /* SCRIPT DATA PROCESSING & PARSING CSV */
+        function fetchData(url) {
+            Papa.parse(url, {
+                download: true,
+                header: false,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    processSheetData(results.data);
+                },
+                error: function(err) {
+                    alert("Gagal mengambil data dari Google Sheets.");
+                    console.error(err);
+                }
+            });
+        }
+
+        function processSheetData(rows) {
+            let currentPeriod = "";
+            parsedDataByDate = {};
+
+            rows.forEach((row) => {
+                const rowText = row.map(cell => String(cell || '').trim()).join(" ");
+
+                // Deteksi Otomatis Periode
+                if (rowText.toUpperCase().includes("TANGGAL")) {
+                    const match = rowText.match(/TANGGAL\s+[0-9]+\s+[A-Z]+\s+S\/D\s+[0-9]+\s+[A-Z]+\s+[0-9]+/i);
+                    
+                    if (match) {
+                        currentPeriod = match[0].toUpperCase();
+                    } else {
+                        let idx = rowText.toUpperCase().indexOf("TANGGAL");
+                        currentPeriod = rowText.substring(idx, idx + 45).replace(/\s+/g, " ").trim().toUpperCase();
+                    }
+
+                    if (!parsedDataByDate[currentPeriod]) {
+                        parsedDataByDate[currentPeriod] = [];
+                    }
+                    return;
+                }
+
+                // Parsing Data CS
+                const no = parseInt(row[1]);
+                const namaCS = row[2] ? String(row[2]).trim() : "";
+
+                if (!isNaN(no) && namaCS && namaCS.toLowerCase() !== 'nama cs' && currentPeriod) {
+                    parsedDataByDate[currentPeriod].push({
+                        no: no,
+                        nama: namaCS,
+                        biaya: parseCurrency(row[3]),
+                        biayaChat: parseCurrency(row[4]),
+                        chat: parseInt(row[5]) || 0,
+                        ctr: parseFloat(String(row[6]).replace('%','')) || 0,
+                        allSlip: parseInt(row[8]) || 0,
+                        slipP: parseInt(row[9]) || 0,
+                        slipG: parseInt(row[10]) || 0,
+                        roas: parseFloat(row[11]) || 0,
+                        roasP: parseFloat(row[12]) || 0,
+                        roasG: parseFloat(row[13]) || 0,
+                        clRate: parseFloat(row[14]) || 0,
+                        egRate: parseFloat(row[15]) || 0,
+                        totalDonasi: parseCurrency(row[16]),
+                        donasiPerdana: parseCurrency(row[17]),
+                        donasiGulungan: parseCurrency(row[18]),
+                        profit: parseCurrency(row[19])
+                    });
+                }
+            });
+
+            populateDropdown();
+        }
+
+        function parseCurrency(val) {
+            if (!val) return 0;
+            let str = String(val).trim();
+            let isNegative = str.includes('-') || (str.startsWith('(') && str.endsWith(')'));
+            let cleanNum = str.replace(/[^0-9.]/g, "");
+            let result = parseFloat(cleanNum) || 0;
+            return isNegative ? -result : result;
+        }
+
+        function populateDropdown() {
+            const select = document.getElementById('periodeSelect');
+            select.innerHTML = '';
+            
+            const periods = Object.keys(parsedDataByDate);
+
+            if (periods.length === 0) {
+                select.innerHTML = '<option value="">Data Tidak Ditemukan</option>';
+                return;
+            }
+
+            periods.forEach((period) => {
+                const opt = document.createElement('option');
+                opt.value = period;
+                opt.textContent = period;
+                select.appendChild(opt);
+            });
+
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            const selectedPeriod = document.getElementById('periodeSelect').value;
+            const data = parsedDataByDate[selectedPeriod] || [];
+
+            const totalBiaya = data.reduce((acc, curr) => acc + curr.biaya, 0);
+            const totalDonasi = data.reduce((acc, curr) => acc + curr.totalDonasi, 0);
+            const totalProfit = data.reduce((acc, curr) => acc + curr.profit, 0);
+            const totalChat = data.reduce((acc, curr) => acc + curr.chat, 0);
+            const totalSlipP = data.reduce((acc, curr) => acc + curr.slipP, 0);
+
+            const totalROAS = totalBiaya > 0 ? (totalDonasi / totalBiaya).toFixed(1) : "0.0";
+            const totalClosingRate = totalChat > 0 ? ((totalSlipP / totalChat) * 100).toFixed(1) : "0.0";
+
+            document.getElementById('kpiBiaya').textContent = 'Rp ' + totalBiaya.toLocaleString('id-ID');
+            document.getElementById('kpiDonasi').textContent = 'Rp ' + totalDonasi.toLocaleString('id-ID');
+            document.getElementById('kpiProfit').textContent = 'Rp ' + totalProfit.toLocaleString('id-ID');
+            document.getElementById('kpiROAS').textContent = totalROAS;
+            document.getElementById('kpiCR').textContent = totalClosingRate + '%';
+
+            renderTop10(data);
+            renderCharts(data);
+        }
+
+        function renderTop10(data) {
+            const topDonasi = [...data].sort((a, b) => b.totalDonasi - a.totalDonasi).slice(0, 10);
+            renderTableRows('topDonasiBody', topDonasi, item => 'Rp ' + item.totalDonasi.toLocaleString('id-ID'));
+
+            const topProfit = [...data].sort((a, b) => b.profit - a.profit).slice(0, 10);
+            renderTableRows('topProfitBody', topProfit, item => 'Rp ' + item.profit.toLocaleString('id-ID'));
+
+            const topRoas = [...data].sort((a, b) => b.roas - a.roas).slice(0, 10);
+            renderTableRows('topRoasBody', topRoas, item => item.roas.toFixed(1));
+        }
+
+        function renderTableRows(elementId, items, valFormatter) {
+            const tbody = document.getElementById(elementId);
+            tbody.innerHTML = '';
+            
+            items.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="rank">${index + 1}</td>
+                    <td>${item.nama}</td>
+                    <td class="val">${valFormatter(item)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderCharts(data) {
+            const labels = data.map(d => d.nama);
+
+            Object.keys(chartInstances).forEach(key => chartInstances[key].destroy());
+
+            // Chart 1: Financial Bar
+            chartInstances.finance = new Chart(document.getElementById('chartFinance'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Total Donasi', data: data.map(d => d.totalDonasi), backgroundColor: '#0d6efd' },
+                        { label: 'Biaya Iklan', data: data.map(d => d.biaya), backgroundColor: '#dc3545' },
+                        { label: 'Profit (+/-)', data: data.map(d => d.profit), backgroundColor: '#28a745' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Chart 2: Closing Rate
+            chartInstances.cr = new Chart(document.getElementById('chartCR'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{ label: 'Closing Rate (%)', data: data.map(d => d.clRate), backgroundColor: '#ffc107' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Chart 3: ROAS Comparison
+            chartInstances.roas = new Chart(document.getElementById('chartROAS'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'ROAS Total', data: data.map(d => d.roas), borderColor: '#1f4e79', fill: false },
+                        { label: 'ROAS Perdana', data: data.map(d => d.roasP), borderColor: '#20c997', fill: false },
+                        { label: 'ROAS Gulungan', data: data.map(d => d.roasG), borderColor: '#fd7e14', fill: false }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Chart 4: Composition Donasi Pie
+            const totalP = data.reduce((acc, curr) => acc + curr.donasiPerdana, 0);
+            const totalG = data.reduce((acc, curr) => acc + curr.donasiGulungan, 0);
+            chartInstances.pie = new Chart(document.getElementById('chartDonasiPie'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Donasi Perdana', 'Donasi Gulungan'],
+                    datasets: [{ data: [totalP, totalG], backgroundColor: ['#20c997', '#fd7e14'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Chart 5: Stacked Bar Slip
+            chartInstances.slip = new Chart(document.getElementById('chartSlip'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Slip Perdana', data: data.map(d => d.slipP), backgroundColor: '#6f42c1' },
+                        { label: 'Slip Gulungan', data: data.map(d => d.slipG), backgroundColor: '#17a2b8' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+            });
+        }
+    </script>
+</body>
+</html>
